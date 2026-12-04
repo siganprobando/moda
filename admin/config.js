@@ -14,7 +14,7 @@ window.PANEL_CONFIG = {
   categorias: ["Bodys", "Blusas", "Pantalones", "Conjuntos", "Temporada"],
   tallas: ["XS", "S", "M", "L", "XL"],
   moneda: "$",
-  whatsapp: "584247419637",
+  whatsapp: "584221494236",
   logo: "assets/logo.png",
   colores: {
     fondo: "#0d0f12", tarjeta: "#16191e", tarjeta2: "#1e2228",

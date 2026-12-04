@@ -39,6 +39,7 @@ const CONFIG_EDITABLE = ['Nombre', 'WhatsApp', 'Lema', 'Envíos', 'Insignia', 'L
 function doGet(e) {
   return responder(() => {
     const p = (e && e.parameter) || {};
+    if (p.accion === 'rv_ver') return { ok: true, tienda: rvVer(p.codigo, p.clave) };
     revisarPin(p.pin, p.correo);
     if (p.accion === 'ping') return { ok: true, cambiar: String(ajuste('ADMIN_PIN')).trim().length < MIN_CLAVE };
     if (p.accion === 'listar') return { ok: true, config: leerConfig(), productos: leerProductos() };
@@ -52,6 +53,7 @@ function doPost(e) {
     // Acciones SIN clave: recuperar por correo
     if (d.accion === 'olvide') return enviarCodigo();
     if (d.accion === 'restablecer') return restablecer(d.codigo, d.nueva);
+    if (d.accion === 'rv_guardar') return { ok: true, tienda: rvGuardar(d) };
     revisarPin(d.pin, d.correo);
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
@@ -292,4 +294,71 @@ function autorizar() {
   const id = ajuste('FOTOS_FOLDER_ID');
   if (id) DriveApp.getFolderById(id).getName();
   MailApp.getRemainingDailyQuota(); // permiso para enviar el código por correo
+}
+
+
+/* ======================= revendedoras (ShopShop) =======================
+ * Pestaña pública "Revendedoras": A Código | B Tienda | C Logo | D Ganancia $ | E Activa | F Frase
+ * Las claves NO van en la hoja (es pública). Viven aquí abajo (este código no se publica)
+ * o en la propiedad del script RV_CLAVES (JSON {"ana":"CLAVE"}), que tiene prioridad.
+ */
+const HOJA_REV = 'Revendedoras';
+const RV_CLAVES = {}; // las claves reales no se publican
+const RV_MAX_GANANCIA = 50;
+
+function rvClaves() {
+  const p = PropertiesService.getScriptProperties().getProperty('RV_CLAVES');
+  if (p) { try { return JSON.parse(p); } catch (e) {} }
+  return RV_CLAVES;
+}
+function rvFila(codigo) {
+  const h = hoja(HOJA_REV), n = h.getLastRow();
+  if (n < 2) return null;
+  const v = h.getRange(2, 1, n - 1, 6).getDisplayValues();
+  for (let i = 0; i < v.length; i++) if (String(v[i][0]).trim().toLowerCase() === codigo) return { h: h, fila: i + 2, v: v[i] };
+  return null;
+}
+function rvRevisar(codigo, clave) {
+  codigo = String(codigo || '').trim().toLowerCase();
+  if (!/^[a-z0-9-]{2,30}$/.test(codigo)) throw errorCod('Código o clave incorrectos', 'PIN');
+  revisarBloqueo('rv_' + codigo);
+  const real = rvClaves()[codigo];
+  if (!real || String(clave || '').trim().toUpperCase() !== String(real).trim().toUpperCase()) {
+    Utilities.sleep(800);
+    const quedan = sumarFallo('rv_' + codigo);
+    throw errorCod(quedan > 0 ? 'Código o clave incorrectos' : 'Demasiados intentos. Espera 15 minutos', quedan > 0 ? 'PIN' : 'BLOQ');
+  }
+  cache().remove('fallos_rv_' + codigo);
+  const f = rvFila(codigo);
+  if (!f) throw new Error('Esa tienda no existe todavía. Escríbele a ShopShop');
+  return f;
+}
+function rvDatos(codigo, v) {
+  return { codigo: codigo, tienda: v[1], logo: v[2], ganancia: Number(String(v[3]).replace(',', '.')) || 0, activa: String(v[4]).toUpperCase() === 'TRUE', frase: v[5] };
+}
+function rvVer(codigo, clave) {
+  const f = rvRevisar(codigo, clave);
+  return rvDatos(String(codigo).trim().toLowerCase(), f.v);
+}
+function rvGuardar(d) {
+  const codigo = String(d.codigo || '').trim().toLowerCase();
+  const f = rvRevisar(codigo, d.clave);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const t = String(d.tienda == null ? f.v[1] : d.tienda).trim().slice(0, 40);
+    if (t.length < 2) throw new Error('Escribe el nombre de tu tienda');
+    let g = Number(String(d.ganancia == null ? f.v[3] : d.ganancia).replace(',', '.'));
+    if (!isFinite(g) || g < 0) throw new Error('La ganancia debe ser un número de 0 en adelante');
+    if (g > RV_MAX_GANANCIA) throw new Error('La ganancia máxima es $' + RV_MAX_GANANCIA + ' por prenda');
+    g = Math.round(g * 100) / 100;
+    const frase = String(d.frase == null ? f.v[5] : d.frase).trim().slice(0, 80);
+    let logo = f.v[2];
+    if (d.logo) logo = subirFoto(d.logo, 'logo-' + codigo + '.jpg');
+    if (d.quitarLogo) logo = '';
+    f.h.getRange(f.fila, 2, 1, 2).setValues([[t, logo]]);
+    f.h.getRange(f.fila, 4).setValue(g);
+    f.h.getRange(f.fila, 6).setValue(frase);
+    SpreadsheetApp.flush();
+    return rvDatos(codigo, [codigo, t, logo, g, f.v[4], frase]);
+  } finally { lock.releaseLock(); }
 }

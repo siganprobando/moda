@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mi tienda · Panel de revendedora</title>
+<meta name="theme-color" content="#0d0f12">
+<link rel="icon" href="../icon-192.png">
+<style>
+:root{--bg:#0d0f12;--card:#16191e;--card2:#1e2228;--tx:#f3f5f8;--sv:#9aa3ad;--rosa:#ff4fa3;--ok:#3ddc84}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+.w{max-width:460px;margin:0 auto;padding:22px 18px 60px}
+h1{font-size:26px;margin:6px 0 2px;background:linear-gradient(90deg,#d9dee5,#fff,#b8c0ca);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--sv);margin:0 0 20px;font-size:14px}
+.card{background:var(--card);border-radius:18px;padding:18px;margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--sv);margin:12px 0 6px}
+input{width:100%;background:var(--card2);border:1px solid #2a2f37;color:var(--tx);border-radius:12px;padding:13px 14px;font-size:16px;outline:none}
+input:focus{border-color:var(--rosa)}
+.btn{width:100%;border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:700;background:var(--rosa);color:#fff;margin-top:16px;cursor:pointer}
+.btn:disabled{opacity:.5}
+.btn.alt{background:var(--card2);color:var(--tx);font-weight:600}
+.err{color:#ff7a7a;font-size:14px;margin-top:10px;min-height:1em}
+.row{display:flex;gap:10px;align-items:center}
+.money{position:relative}.money span{position:absolute;left:14px;top:13px;color:var(--sv)}.money input{padding-left:30px}
+.ej{background:var(--card2);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--sv);margin-top:10px}
+.ej b{color:var(--tx)}
+.logo{width:72px;height:72px;border-radius:50%;background:var(--card2) center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:28px;flex:none;border:2px solid #2a2f37}
+.small{font-size:13px;color:var(--sv)}
+.link{word-break:break-all;font-size:14px;background:var(--card2);padding:12px;border-radius:12px;margin-top:8px}
+.ok{color:var(--ok)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:#222;color:#fff;padding:12px 18px;border-radius:12px;transition:.3s;font-size:14px;z-index:9}
+#toast.on{transform:translateX(-50%)}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="w">
+  <h1>Mi tienda</h1>
+  <p class="sub">Panel de revendedora · ShopShop</p>
+
+  <div id="vLogin" class="card">
+    <label for="lc">Código de tu tienda</label>
+    <input id="lc" autocomplete="username" autocapitalize="none" placeholder="ej. ana" maxlength="30">
+    <label for="lk">Clave</label>
+    <input id="lk" type="password" autocomplete="current-password" autocapitalize="characters" placeholder="8 letras y números" maxlength="20">
+    <button class="btn" id="bIn">Entrar</button>
+    <div class="err" id="eIn"></div>
+    <p class="small">¿No tienes código? Pídeselo a ShopShop por WhatsApp.</p>
+  </div>
+
+  <div id="vPanel" class="hide">
+    <div class="card">
+      <div class="row">
+        <div class="logo" id="pLogo">🛍️</div>
+        <div style="flex:1">
+          <button class="btn alt" id="bLogo" style="margin:0;padding:11px">📷 Cambiar logo</button>
+          <button class="btn alt hide" id="bQuitar" style="margin:8px 0 0;padding:9px;font-size:14px">Quitar logo</button>
+          <input type="file" id="fLogo" accept="image/*" class="hide">
+        </div>
+      </div>
+      <label for="pT">Nombre de tu tienda</label>
+      <input id="pT" maxlength="40">
+      <label for="pF">Frase (opcional)</label>
+      <input id="pF" maxlength="80" placeholder="ej. Moda linda a tu alcance ✨">
+      <label for="pG">Tu ganancia por prenda</label>
+      <div class="money"><span>$</span><input id="pG" type="number" inputmode="decimal" min="0" max="50" step="0.5"></div>
+      <div class="ej" id="pEj"></div>
+      <button class="btn" id="bSave">Guardar cambios</button>
+      <div class="err" id="eSave"></div>
+    </div>
+
+    <div class="card">
+      <b>Tu tienda</b>
+      <div class="link" id="pLink"></div>
+      <button class="btn" id="bShare">📤 Compartir mi tienda</button>
+      <button class="btn alt" id="bVer">👀 Ver mi tienda</button>
+      <p class="small">Los pedidos de tus clientes llegan a ShopShop. Ellos despachan y te pagan tu ganancia.</p>
+    </div>
+    <button class="btn alt" id="bOut">Salir</button>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+(function(){
+  "use strict";
+  const API = "https://script.google.com/macros/s/AKfycbwksbyXc7Z2eqo-fGCNHBwM9z4w8bHnhcr59MUOVI3JsViEIlyIopwzCIm5CGqZvFM/exec";
+  const TIENDA = new URL("../", location.href).href;
+  const $ = s => document.querySelector(s);
+  const SK = "rv_sesion";
+  let ses = null, datos = null, logoNuevo = null, quitar = false;
+  const toast = t => { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), 2600); };
+  const foto = u => { const m = String(u || "").match(/(?:\/d\/|[?&]id=)([\w-]{20,})/); return m ? `https://lh3.googleusercontent.com/d/${m[1]}=w300` : u || ""; };
+  async function api(accion, extra, post) {
+    let r;
+    if (!post) r = await fetch(`${API}?accion=${accion}&codigo=${encodeURIComponent(ses.codigo)}&clave=${encodeURIComponent(ses.clave)}&t=${Date.now()}`);
+    else r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ accion, codigo: ses.codigo, clave: ses.clave }, extra)) });
+    if (!r.ok) throw new Error("El servidor no respondió. Revisa tu internet.");
+    const j = await r.json(); if (!j.ok) { const e = new Error(j.error || "Algo salió mal"); e.code = j.code; throw e; } return j;
+  }
+  function ejemplo() {
+    const g = Math.max(0, Number(String($("#pG").value).replace(",", ".")) || 0);
+    $("#pEj").innerHTML = `Si una prenda cuesta <b>$10</b>, en tu tienda sale a <b>$${(10 + g).toFixed(2).replace(/\.00$/, "")}</b> y tú ganas <b>$${g.toFixed(2).replace(/\.00$/, "")}</b> por cada una.`;
+  }
+  function pintar() {
+    $("#pT").value = datos.tienda || ""; $("#pF").value = datos.frase || ""; $("#pG").value = datos.ganancia;
+    const l = logoNuevo || (quitar ? "" : foto(datos.logo));
+    $("#pLogo").style.backgroundImage = l ? `url("${l}")` : ""; $("#pLogo").textContent = l ? "" : "🛍️";
+    $("#bQuitar").classList.toggle("hide", !l);
+    const url = TIENDA + "?t=" + encodeURIComponent(datos.codigo); $("#pLink").textContent = url; $("#bVer").onclick = () => window.open(url, "_blank");
+    ejemplo();
+  }
+  async function entrar(silencioso) {
+    const b = $("#bIn"); b.disabled = true; $("#eIn").textContent = "";
+    try { const j = await api("rv_ver"); datos = j.tienda; localStorage.setItem(SK, JSON.stringify(ses));
+      $("#vLogin").classList.add("hide"); $("#vPanel").classList.remove("hide"); pintar(); }
+    catch (e) { localStorage.removeItem(SK); $("#vLogin").classList.remove("hide"); $("#vPanel").classList.add("hide"); if (!silencioso) $("#eIn").textContent = e.message; else $("#eIn").textContent = "Vuelve a escribir tu clave"; }
+    finally { b.disabled = false; }
+  }
+  $("#bIn").onclick = () => { const c = $("#lc").value.trim().toLowerCase(), k = $("#lk").value.trim().toUpperCase(); if (!c || !k) { $("#eIn").textContent = "Escribe tu código y tu clave"; return; } ses = { codigo: c, clave: k }; entrar(false); };
+  $("#lk").onkeydown = e => { if (e.key === "Enter") $("#bIn").click(); };
+  $("#pG").oninput = ejemplo;
+  $("#bLogo").onclick = () => $("#fLogo").click();
+  $("#bQuitar").onclick = () => { logoNuevo = null; quitar = true; pintar(); };
+  $("#fLogo").onchange = () => { const f = $("#fLogo").files[0]; if (!f) return; const u = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { const k = Math.min(1, 600 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); logoNuevo = c.toDataURL("image/jpeg", .85); quitar = false; pintar(); };
+    im.onerror = () => toast("Esa foto no se pudo leer"); im.src = u; };
+  $("#bSave").onclick = async () => { const b = $("#bSave"); b.disabled = true; b.textContent = "Guardando…"; $("#eSave").textContent = "";
+    try { const j = await api("rv_guardar", { tienda: $("#pT").value.trim(), frase: $("#pF").value.trim(), ganancia: $("#pG").value, logo: logoNuevo || undefined, quitarLogo: quitar || undefined }, true);
+      datos = j.tienda; logoNuevo = null; quitar = false; pintar(); toast("✓ Guardado. Tu tienda ya se ve así."); }
+    catch (e) { $("#eSave").textContent = e.message; if (e.code === "PIN" || e.code === "BLOQ") setTimeout(() => location.reload(), 2500), localStorage.removeItem(SK); }
+    finally { b.disabled = false; b.textContent = "Guardar cambios"; } };
+  $("#bShare").onclick = async () => { const url = TIENDA + "?t=" + encodeURIComponent(datos.codigo), txt = `🛍️ ${datos.tienda}: mira mi catálogo y haz tu pedido aquí 👉 ${url}`;
+    if (navigator.share) { try { await navigator.share({ title: datos.tienda, text: txt }); } catch (e) {} } else { try { await navigator.clipboard.writeText(txt); toast("Enlace copiado"); } catch (e) { prompt("Copia tu enlace:", url); } } };
+  $("#bOut").onclick = () => { localStorage.removeItem(SK); location.reload(); };
+  try { ses = JSON.parse(localStorage.getItem(SK) || "null"); } catch (e) {}
+  const q = new URLSearchParams(location.search).get("c"); if (q) $("#lc").value = q;
+  if (ses) { $("#vLogin").classList.add("hide"); entrar(true); }
+})();
+</script>
+</body>
+</html>

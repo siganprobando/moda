@@ -321,7 +321,7 @@ body{background:radial-gradient(120% 40% at 50% 0%,var(--glow),transparent 60%),
         const RVC = (new URLSearchParams(location.search).get("t") || "").trim().toLowerCase();
         if (RVC) { const rv = (await gv("Revendedoras").catch(() => [])).find(r => String(r[0] || "").trim().toLowerCase() === RVC && si(r[4]));
           if (rv) { const g = Math.max(0, num(rv[3])); RV = { cod: RVC, nombre: String(rv[1] || "").trim() || "Mi tienda", g };
-            S.nombre = RV.nombre; S.logo = foto(rv[2]) || ""; S.lema = String(rv[5] || "").trim() || S.lema; S.subtitulo = "Catálogo de ropa";
+            S.nombre = RV.nombre; S.logo = foto(rv[2]) || ""; S.lema = String(rv[5] || "").trim() || S.lema; if (foto(rv[7])) S.banner = foto(rv[7]); S.subtitulo = "Catálogo de ropa";
             products.forEach(p => { p.precio = Math.round((p.precio + g) * 100) / 100; if (p.promo) p.antes = Math.round((p.antes + g) * 100) / 100; });
             document.title = RV.nombre + " · Catálogo de ropa"; } }
       } if (products.some(p => p.promo) && !CATS.some(c => c.id === "promo")) { CATS = [{ id: "promo", nombre: "🔥 Promo", tallas_id: "t", orden: -1 }].concat(CATS); }

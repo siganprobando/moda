@@ -1,0 +1,17 @@
+name: Enlaces de revendedoras
+on:
+  schedule: [{ cron: "*/10 * * * *" }]
+  workflow_dispatch:
+  push: { paths: ["tools/tiendas.py"] }
+permissions: { contents: write }
+jobs:
+  generar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/tiendas.py
+      - run: |
+          git add -A t
+          git diff --cached --quiet && exit 0
+          git -c user.name=shopshop-bot -c user.email=bot@users.noreply.github.com commit -m "Actualizar enlaces de revendedoras"
+          git push

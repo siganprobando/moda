@@ -314,7 +314,7 @@ function rvClaves() {
 function rvFila(codigo) {
   const h = hoja(HOJA_REV), n = h.getLastRow();
   if (n < 2) return null;
-  const v = h.getRange(2, 1, n - 1, 6).getDisplayValues();
+  const v = h.getRange(2, 1, n - 1, 8).getDisplayValues();
   for (let i = 0; i < v.length; i++) if (String(v[i][0]).trim().toLowerCase() === codigo) return { h: h, fila: i + 2, v: v[i] };
   return null;
 }
@@ -334,7 +334,7 @@ function rvRevisar(codigo, clave) {
   return f;
 }
 function rvDatos(codigo, v) {
-  return { codigo: codigo, tienda: v[1], logo: v[2], ganancia: Number(String(v[3]).replace(',', '.')) || 0, activa: String(v[4]).toUpperCase() === 'TRUE', frase: v[5] };
+  return { codigo: codigo, tienda: v[1], logo: v[2], ganancia: Number(String(v[3]).replace(',', '.')) || 0, activa: String(v[4]).toUpperCase() === 'TRUE', frase: v[5], portada: v[7] || '' };
 }
 function rvVer(codigo, clave) {
   const f = rvRevisar(codigo, clave);
@@ -355,10 +355,11 @@ function rvGuardar(d) {
     let logo = f.v[2];
     if (d.logo) logo = subirFoto(d.logo, 'logo-' + codigo + '.jpg');
     if (d.quitarLogo) logo = '';
+    let portada = f.v[7] || ''; if (d.portada) portada = subirFoto(d.portada, 'portada-' + codigo + '.jpg'); if (d.quitarPortada) portada = ''; f.h.getRange(f.fila, 8).setValue(portada);
     f.h.getRange(f.fila, 2, 1, 2).setValues([[t, logo]]);
     f.h.getRange(f.fila, 4).setValue(g);
     f.h.getRange(f.fila, 6).setValue(frase);
     SpreadsheetApp.flush();
-    return rvDatos(codigo, [codigo, t, logo, g, f.v[4], frase]);
+    return rvDatos(codigo, [codigo, t, logo, g, f.v[4], frase, '', portada]);
   } finally { lock.releaseLock(); }
 }

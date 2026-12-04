@@ -25,6 +25,7 @@ input:focus{border-color:var(--rosa)}
 .money{position:relative}.money span{position:absolute;left:14px;top:13px;color:var(--sv)}.money input{padding-left:30px}
 .ej{background:var(--card2);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--sv);margin-top:10px}
 .ej b{color:var(--tx)}
+.portada{height:120px;border-radius:14px;background:var(--card2) center/cover no-repeat;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;color:#9aa3ad;border:2px solid #2a2f37;margin-top:6px;padding:8px}
 .logo{width:72px;height:72px;border-radius:50%;background:var(--card2) center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:28px;flex:none;border:2px solid #2a2f37}
 .small{font-size:13px;color:var(--sv)}
 .link{word-break:break-all;font-size:14px;background:var(--card2);padding:12px;border-radius:12px;margin-top:8px}
@@ -59,6 +60,11 @@ input:focus{border-color:var(--rosa)}
           <input type="file" id="fLogo" accept="image/*" class="hide">
         </div>
       </div>
+      <label>Foto de portada</label>
+      <div class="portada" id="pPort"><span>Sin portada propia (se ve la de ShopShop)</span></div>
+      <button class="btn alt" id="bPort" style="margin:8px 0 0;padding:11px">🖼️ Cambiar portada</button>
+      <button class="btn alt hide" id="bQuitarP" style="margin:8px 0 0;padding:9px;font-size:14px">Quitar portada</button>
+      <input type="file" id="fPort" accept="image/*" class="hide">
       <label for="pT">Nombre de tu tienda</label>
       <input id="pT" maxlength="40">
       <label for="pF">Frase (opcional)</label>
@@ -88,9 +94,9 @@ input:focus{border-color:var(--rosa)}
   const TIENDA = new URL("../", location.href).href;
   const $ = s => document.querySelector(s);
   const SK = "rv_sesion";
-  let ses = null, datos = null, logoNuevo = null, quitar = false;
+  let ses = null, datos = null, logoNuevo = null, quitar = false, portNueva = null, quitarP = false;
   const toast = t => { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), 2600); };
-  const foto = u => { const m = String(u || "").match(/(?:\/d\/|[?&]id=)([\w-]{20,})/); return m ? `https://lh3.googleusercontent.com/d/${m[1]}=w300` : u || ""; };
+  const foto = (u, w) => { const m = String(u || "").match(/(?:\/d\/|[?&]id=)([\w-]{20,})/); return m ? `https://lh3.googleusercontent.com/d/${m[1]}=w${w || 300}` : u || ""; };
   async function api(accion, extra, post) {
     let r;
     if (!post) r = await fetch(`${API}?accion=${accion}&codigo=${encodeURIComponent(ses.codigo)}&clave=${encodeURIComponent(ses.clave)}&t=${Date.now()}`);
@@ -107,7 +113,10 @@ input:focus{border-color:var(--rosa)}
     const l = logoNuevo || (quitar ? "" : foto(datos.logo));
     $("#pLogo").style.backgroundImage = l ? `url("${l}")` : ""; $("#pLogo").textContent = l ? "" : "🛍️";
     $("#bQuitar").classList.toggle("hide", !l);
-    const url = TIENDA + "?t=" + encodeURIComponent(datos.codigo); $("#pLink").textContent = url; $("#bVer").onclick = () => window.open(url, "_blank");
+    const pp = portNueva || (quitarP ? "" : foto(datos.portada, 800));
+    $("#pPort").style.backgroundImage = pp ? `url("${pp}")` : ""; $("#pPort").querySelector("span").style.display = pp ? "none" : "";
+    $("#bQuitarP").classList.toggle("hide", !pp);
+    const url = TIENDA + "t/" + encodeURIComponent(datos.codigo) + "/"; $("#pLink").textContent = url; $("#bVer").onclick = () => window.open(url, "_blank");
     ejemplo();
   }
   async function entrar(silencioso) {
@@ -120,6 +129,12 @@ input:focus{border-color:var(--rosa)}
   $("#bIn").onclick = () => { const c = $("#lc").value.trim().toLowerCase(), k = $("#lk").value.trim().toUpperCase(); if (!c || !k) { $("#eIn").textContent = "Escribe tu código y tu clave"; return; } ses = { codigo: c, clave: k }; entrar(false); };
   $("#lk").onkeydown = e => { if (e.key === "Enter") $("#bIn").click(); };
   $("#pG").oninput = ejemplo;
+  $("#bPort").onclick = () => $("#fPort").click();
+  $("#bQuitarP").onclick = () => { portNueva = null; quitarP = true; pintar(); };
+  $("#fPort").onchange = () => { const f = $("#fPort").files[0]; if (!f) return; const u = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { const k = Math.min(1, 1200 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); portNueva = c.toDataURL("image/jpeg", .82); quitarP = false; pintar(); };
+    im.src = u; $("#fPort").value = ""; };
   $("#bLogo").onclick = () => $("#fLogo").click();
   $("#bQuitar").onclick = () => { logoNuevo = null; quitar = true; pintar(); };
   $("#fLogo").onchange = () => { const f = $("#fLogo").files[0]; if (!f) return; const u = URL.createObjectURL(f), im = new Image();
@@ -127,11 +142,11 @@ input:focus{border-color:var(--rosa)}
       const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); logoNuevo = c.toDataURL("image/jpeg", .85); quitar = false; pintar(); };
     im.onerror = () => toast("Esa foto no se pudo leer"); im.src = u; };
   $("#bSave").onclick = async () => { const b = $("#bSave"); b.disabled = true; b.textContent = "Guardando…"; $("#eSave").textContent = "";
-    try { const j = await api("rv_guardar", { tienda: $("#pT").value.trim(), frase: $("#pF").value.trim(), ganancia: $("#pG").value, logo: logoNuevo || undefined, quitarLogo: quitar || undefined }, true);
-      datos = j.tienda; logoNuevo = null; quitar = false; pintar(); toast("✓ Guardado. Tu tienda ya se ve así."); }
+    try { const j = await api("rv_guardar", { tienda: $("#pT").value.trim(), frase: $("#pF").value.trim(), ganancia: $("#pG").value, logo: logoNuevo || undefined, quitarLogo: quitar || undefined, portada: portNueva || undefined, quitarPortada: quitarP || undefined }, true);
+      datos = j.tienda; logoNuevo = null; quitar = false; portNueva = null; quitarP = false; pintar(); toast("✓ Guardado. Tu tienda ya se ve así."); }
     catch (e) { $("#eSave").textContent = e.message; if (e.code === "PIN" || e.code === "BLOQ") setTimeout(() => location.reload(), 2500), localStorage.removeItem(SK); }
     finally { b.disabled = false; b.textContent = "Guardar cambios"; } };
-  $("#bShare").onclick = async () => { const url = TIENDA + "?t=" + encodeURIComponent(datos.codigo), txt = `🛍️ ${datos.tienda}: mira mi catálogo y haz tu pedido aquí 👉 ${url}`;
+  $("#bShare").onclick = async () => { const url = TIENDA + "t/" + encodeURIComponent(datos.codigo) + "/", txt = `🛍️ ${datos.tienda}: mira mi catálogo y haz tu pedido aquí 👉 ${url}`;
     if (navigator.share) { try { await navigator.share({ title: datos.tienda, text: txt }); } catch (e) {} } else { try { await navigator.clipboard.writeText(txt); toast("Enlace copiado"); } catch (e) { prompt("Copia tu enlace:", url); } } };
   $("#bOut").onclick = () => { localStorage.removeItem(SK); location.reload(); };
   try { ses = JSON.parse(localStorage.getItem(SK) || "null"); } catch (e) {}

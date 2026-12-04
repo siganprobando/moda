@@ -10,7 +10,7 @@ window.PANEL_CONFIG = {
   apiUrl: "https://script.google.com/macros/s/AKfycbwksbyXc7Z2eqo-fGCNHBwM9z4w8bHnhcr59MUOVI3JsViEIlyIopwzCIm5CGqZvFM/exec",
   // Clave SOLO para el modo demo (apiUrl vacía). En modo real no se usa.
   pin: "1234",
-  vitrinaUrl: "https://siganprobando.github.io/Destellosshop/",
+  vitrinaUrl: "https://siganprobando.github.io/moda/shopshop/",
   categorias: ["Bodys", "Blusas", "Pantalones", "Conjuntos", "Temporada"],
   tallas: ["XS", "S", "M", "L", "XL"],
   moneda: "$",

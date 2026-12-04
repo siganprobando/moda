@@ -1,7 +1,7 @@
 # Genera <código>/index.html para cada revendedora activa: el catálogo completo
 # con su nombre, frase y foto en la vista previa del enlace. Así el enlace queda
 # .../moda/ana/ y si borran "ana/" la página no muestra precios.
-import csv, html, io, os, re, shutil, urllib.parse, urllib.request
+import csv, html, json, io, os, re, shutil, urllib.parse, urllib.request
 SHEET = "1aMCuSxiBWLtFtxgjPlPUNjTWndZ0kFtvvF9T7qGG7VQ"
 REPO = os.environ.get("GITHUB_REPOSITORY", "siganprobando/moda").split("/")
 BASE = f"https://{REPO[0]}.github.io/{REPO[1]}/"
@@ -34,6 +34,13 @@ for r in hoja("Revendedoras"):
     s = plantilla.replace('<meta charset="UTF-8">', '<meta charset="UTF-8">\n' + cab, 1)
     s = re.sub(r"<title>.*?</title>", f"<title>{e(nom)}</title>", s, 1)
     s = re.sub(r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{e(fr)}">', s, 1)
+    s = s.replace('href="manifest.json?v=ss2"', f'href="{cod}/manifest.json?v=ss2"', 1)
     os.makedirs(cod, exist_ok=True); open(f"{cod}/index.html", "w", encoding="utf-8").write(s)
+    logo = foto(r[2]).replace("=w1200", "=s512") if foto(r[2]) else ""
+    icons = ([{"src": logo, "sizes": "512x512", "type": "image/jpeg", "purpose": "any"}] if logo else []) + [
+        {"src": "../ss-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+        {"src": "../ss-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]
+    json.dump({"name": nom, "short_name": nom[:12], "start_url": "./", "scope": "./", "id": f"./?tienda={cod}", "display": "standalone",
+               "background_color": "#0d0f12", "theme_color": "#0d0f12", "lang": "es-VE", "icons": icons}, open(f"{cod}/manifest.json", "w", encoding="utf-8"), ensure_ascii=False)
     hechas.append(cod); print("ok", cod, nom)
 open("tiendas.txt", "w").write("\n".join(hechas) + "\n")

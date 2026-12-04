@@ -1,7 +1,7 @@
 /* Service worker del Panel: guarda la app para que abra rápido y sin señal.
    Los datos (Apps Script) y las fotos (Drive) siempre se piden en línea. */
-const V = "shopshop-panel-v5";
-const APP = ["./", "index.html", "app.js", "api.js", "config.js", "manifest.json", "assets/fonts.css", "assets/logo.png", "assets/icon-192.png", "assets/icon-512.png",
+const V = "shopshop-panel-v6";
+const APP = ["./", "index.html", "app.js", "api.js", "config.js", "manifest.json", "assets/fonts.css", "assets/ss-logo.png", "assets/ss-icon-192.png", "assets/ss-icon-512.png",
   "assets/fonts/Poppins-400.woff2", "assets/fonts/Poppins-500.woff2", "assets/fonts/Poppins-600.woff2", "assets/fonts/Poppins-700.woff2", "assets/fonts/PlayfairDisplay-700.woff2", "assets/fonts/PlayfairDisplay-800.woff2"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(APP)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

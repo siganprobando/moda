@@ -15,7 +15,7 @@ window.PANEL_CONFIG = {
   tallas: ["XS", "S", "M", "L", "XL"],
   moneda: "$",
   whatsapp: "584221494236",
-  logo: "assets/logo.png",
+  logo: "assets/ss-logo.png",
   colores: {
     fondo: "#0d0f12", tarjeta: "#16191e", tarjeta2: "#1e2228",
     plata: ["#7d8590", "#d9dee5", "#ffffff", "#b8c0ca", "#6e7681"],

@@ -59,7 +59,7 @@
   }
   function notify(title, body) {
     ding(); toast(title + (body ? ": " + body : ""), 4000);
-    try { if ("Notification" in window && Notification.permission === "granted" && document.hidden) new Notification(title, { body: body || "", icon: ROOT + "icon.png" }); } catch (e) {}
+    try { if ("Notification" in window && Notification.permission === "granted" && document.hidden) new Notification(title, { body: body || "", icon: ROOT + "ss-icon-512.png" }); } catch (e) {}
   }
 
   /* ---------------- Fotos: compresión en el navegador (WebP) ----------------

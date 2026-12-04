@@ -116,7 +116,7 @@ input:focus{border-color:var(--rosa)}
     const pp = portNueva || (quitarP ? "" : foto(datos.portada, 800));
     $("#pPort").style.backgroundImage = pp ? `url("${pp}")` : ""; $("#pPort").querySelector("span").style.display = pp ? "none" : "";
     $("#bQuitarP").classList.toggle("hide", !pp);
-    const url = TIENDA + "t/" + encodeURIComponent(datos.codigo) + "/"; $("#pLink").textContent = url; $("#bVer").onclick = () => window.open(url, "_blank");
+    const url = TIENDA + encodeURIComponent(datos.codigo) + "/"; $("#pLink").textContent = url; $("#bVer").onclick = () => window.open(url, "_blank");
     ejemplo();
   }
   async function entrar(silencioso) {
@@ -146,7 +146,7 @@ input:focus{border-color:var(--rosa)}
       datos = j.tienda; logoNuevo = null; quitar = false; portNueva = null; quitarP = false; pintar(); toast("✓ Guardado. Tu tienda ya se ve así."); }
     catch (e) { $("#eSave").textContent = e.message; if (e.code === "PIN" || e.code === "BLOQ") setTimeout(() => location.reload(), 2500), localStorage.removeItem(SK); }
     finally { b.disabled = false; b.textContent = "Guardar cambios"; } };
-  $("#bShare").onclick = async () => { const url = TIENDA + "t/" + encodeURIComponent(datos.codigo) + "/", txt = `🛍️ ${datos.tienda}: mira mi catálogo y haz tu pedido aquí 👉 ${url}`;
+  $("#bShare").onclick = async () => { const url = TIENDA + encodeURIComponent(datos.codigo) + "/", txt = `🛍️ ${datos.tienda}: mira mi catálogo y haz tu pedido aquí 👉 ${url}`;
     if (navigator.share) { try { await navigator.share({ title: datos.tienda, text: txt }); } catch (e) {} } else { try { await navigator.clipboard.writeText(txt); toast("Enlace copiado"); } catch (e) { prompt("Copia tu enlace:", url); } } };
   $("#bOut").onclick = () => { localStorage.removeItem(SK); location.reload(); };
   try { ses = JSON.parse(localStorage.getItem(SK) || "null"); } catch (e) {}

@@ -318,7 +318,7 @@ body{background:radial-gradient(120% 40% at 50% 0%,var(--glow),transparent 60%),
         const pp = num(r[12]), d = fecha(r[13], false), h = fecha(r[14], true);
         if (pp > 0 && pp < p.precio && (!d || ahora >= d) && (!h || ahora <= h)) { p.antes = p.precio; p.precio = pp; p.promo = true; }
         return p; });
-        const RVC = (new URLSearchParams(location.search).get("t") || "").trim().toLowerCase();
+        const RVC = (window.RV_CODE || new URLSearchParams(location.search).get("t") || "").trim().toLowerCase();
         if (RVC) { const rv = (await gv("Revendedoras").catch(() => [])).find(r => String(r[0] || "").trim().toLowerCase() === RVC && si(r[4]));
           if (rv) { const g = Math.max(0, num(rv[3])); RV = { cod: RVC, nombre: String(rv[1] || "").trim() || "Mi tienda", g };
             S.nombre = RV.nombre; S.logo = foto(rv[2]) || ""; S.lema = String(rv[5] || "").trim() || S.lema; if (foto(rv[7])) S.banner = foto(rv[7]); S.subtitulo = "Catálogo de ropa";
@@ -329,6 +329,7 @@ body{background:radial-gradient(120% 40% at 50% 0%,var(--glow),transparent 60%),
   }
   try { await cargar(); }
   catch(e) { $("#grid").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  if (!RV) { document.title = "Catálogo de ropa"; document.body.innerHTML = `<div style="min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;gap:12px"><div style="font-size:52px">🛍️</div><h1 class="serif" style="font-size:26px">Catálogo de ropa</h1><p style="color:var(--mut);max-width:280px">Pídele el enlace de su tienda a tu vendedora para ver las prendas y hacer tu pedido.</p></div>`; return; }
 
   const disp = t => t.stock == null || Number(t.stock) > 0;
   const tallasDe = p => p.tallas.filter(disp).map(t => t.t);

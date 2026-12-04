@@ -1,35 +1,39 @@
-# Genera t/<código>/index.html para cada revendedora activa, con su nombre,
-# frase y foto en la vista previa del enlace (WhatsApp, Facebook, etc.).
-import csv, html, io, os, re, shutil, urllib.request
+# Genera <código>/index.html para cada revendedora activa: el catálogo completo
+# con su nombre, frase y foto en la vista previa del enlace. Así el enlace queda
+# .../moda/ana/ y si borran "ana/" la página no muestra precios.
+import csv, html, io, os, re, shutil, urllib.parse, urllib.request
 SHEET = "1aMCuSxiBWLtFtxgjPlPUNjTWndZ0kFtvvF9T7qGG7VQ"
-BASE = "https://siganprobando.github.io/Destellosshop/"
+REPO = os.environ.get("GITHUB_REPOSITORY", "siganprobando/moda").split("/")
+BASE = f"https://{REPO[0]}.github.io/{REPO[1]}/"
+RESERVADAS = {"admin", "img", "revendedora", "tools", "t", "mock", "gas", "assets"}
 def hoja(n):
     u = f"https://docs.google.com/spreadsheets/d/{SHEET}/gviz/tq?tqx=out:csv&headers=1&sheet={urllib.parse.quote(n)}"
     return list(csv.reader(io.StringIO(urllib.request.urlopen(u, timeout=30).read().decode("utf-8"))))[1:]
-import urllib.parse
 def foto(u):
     m = re.search(r"(?:/d/|[?&]id=)([\w-]{20,})", u or "")
     return f"https://lh3.googleusercontent.com/d/{m.group(1)}=w1200" if m else (u if (u or "").startswith("http") else "")
+plantilla = open("index.html", encoding="utf-8").read()
 cfg = {str(r[0]).strip().lower(): r[1] for r in hoja("Config") if len(r) > 1}
 banner = foto(cfg.get("portada", ""))
-out = "t"; shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
+viejas = open("tiendas.txt").read().split() if os.path.exists("tiendas.txt") else []
+for v in viejas + ["t"]:
+    if v not in RESERVADAS - {"t"} and re.fullmatch(r"[a-z0-9-]{1,30}", v): shutil.rmtree(v, ignore_errors=True)
+hechas = []
+e = lambda x: html.escape(x, quote=True)
 for r in hoja("Revendedoras"):
     r += [""] * 8
     cod = r[0].strip().lower()
-    if not re.fullmatch(r"[a-z0-9-]{2,30}", cod) or r[4].strip().upper() not in ("TRUE", "SI", "SÍ", "1", "VERDADERO"): continue
+    if cod in RESERVADAS or not re.fullmatch(r"[a-z0-9-]{2,30}", cod) or r[4].strip().upper() not in ("TRUE", "SI", "SÍ", "1", "VERDADERO"): continue
     nom = r[1].strip() or "Mi tienda"; fr = r[5].strip() or "Mira mi catálogo y haz tu pedido aquí"
     img = foto(r[7]) or foto(r[2]) or banner
-    e = lambda x: html.escape(x, quote=True)
-    dest = f"../../?t={cod}"
-    os.makedirs(f"{out}/{cod}")
-    open(f"{out}/{cod}/index.html", "w").write(f"""<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
-<title>{e(nom)} · Catálogo de ropa</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="{e(fr)}">
-<meta property="og:type" content="website"><meta property="og:site_name" content="{e(nom)}">
-<meta property="og:title" content="{e(nom)} · Catálogo de ropa"><meta property="og:description" content="{e(fr)}">
-<meta property="og:url" content="{BASE}t/{cod}/">{f'<meta property="og:image" content="{e(img)}">' if img else ''}
-<meta name="twitter:card" content="summary_large_image">
-<meta http-equiv="refresh" content="0; url={dest}"><script>location.replace("{dest}")</script>
-</head><body><a href="{dest}">Abrir {e(nom)}</a></body></html>""")
-    print("ok", cod, nom)
+    cab = (f'<base href="../">\n<script>window.RV_CODE = "{cod}";</script>\n'
+           f'<meta property="og:type" content="website"><meta property="og:site_name" content="{e(nom)}">\n'
+           f'<meta property="og:title" content="{e(nom)}"><meta property="og:description" content="{e(fr)}">\n'
+           f'<meta property="og:url" content="{BASE}{cod}/">' + (f'<meta property="og:image" content="{e(img)}">' if img else "") +
+           '\n<meta name="twitter:card" content="summary_large_image">\n')
+    s = plantilla.replace('<meta charset="UTF-8">', '<meta charset="UTF-8">\n' + cab, 1)
+    s = re.sub(r"<title>.*?</title>", f"<title>{e(nom)}</title>", s, 1)
+    s = re.sub(r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{e(fr)}">', s, 1)
+    os.makedirs(cod, exist_ok=True); open(f"{cod}/index.html", "w", encoding="utf-8").write(s)
+    hechas.append(cod); print("ok", cod, nom)
+open("tiendas.txt", "w").write("\n".join(hechas) + "\n")

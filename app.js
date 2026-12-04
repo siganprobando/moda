@@ -1,4 +1,4 @@
-/* Destellos Shop · definición de la app.
+/* ShopShop · definición de la app.
    Los productos de abajo (seed) se muestran si config.js no tiene sheetId.
    Con la hoja de Google conectada, los productos y fotos vienen de Drive. */
 (function () {
@@ -6,7 +6,7 @@
   const ROPA = ["XS", "S", "M", "L", "XL"];
   const p = (n, cat, nombre, precio, promo, tallas, foto, desc) => ({ id: I(n), categoria_id: C(cat), nombre, descripcion: desc || "", precio: promo || precio, antes: promo ? precio : undefined, promo: !!promo, tallas: tallas.map(t => ({ t, stock: 1 })), fotos: ["img/" + foto + ".webp"], nuevo: true, activo: true, orden: n, creado: "2026-11-25T12:00:00.000Z" });
   window.APP = {
-    id: "destellos-catalogo", prefix: "dst", bucket: "dst-imagenes", titulo: "ShopShop", icono: "✨", ownerRpc: "dst_reclamar", seedVersion: 2,
+    id: "shopshop-catalogo", prefix: "dst", bucket: "dst-imagenes", titulo: "ShopShop", icono: "✨", ownerRpc: "dst_reclamar", seedVersion: 2,
     seed: {
       cat_ajustes: [{ id: 1, datos: { nombre: "ShopShop", lema: "Envíos a toda Venezuela · Escríbenos por WhatsApp", subtitulo: "Catálogo de ropa", insignia: "Prendas disponibles", whatsapp: "584221494236", moneda: "$", banner: "img/portada.webp", logo: "", envios: "🚚 Envíos a toda Venezuela · Pago móvil o Zelle" } }],
       cat_tallas: [{ id: T(1), nombre: "Ropa", tallas: ROPA, orden: 1 }],

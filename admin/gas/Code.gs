@@ -21,7 +21,7 @@
 const AJUSTES = {
   ADMIN_PIN: '',                                     // ← clave del dueño (se cambia desde la app)
   ADMIN_EMAIL: 'probandosigue@gmail.com',            // ← correo que recibe el código si olvida la clave
-  FOTOS_FOLDER_ID: '1-2vdm5LW4f8gqyp9zm7Slcf6sD3mIMHf' // carpeta "Fotos" de Destellos Shop
+  FOTOS_FOLDER_ID: '1-2vdm5LW4f8gqyp9zm7Slcf6sD3mIMHf' // carpeta "Fotos" de la tienda
 };
 function ajuste(k) {
   const v = PropertiesService.getScriptProperties().getProperty(k);

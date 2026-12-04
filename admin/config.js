@@ -1,5 +1,5 @@
 /* ============================================================
-   PANEL DE DESTELLOS SHOP · CONFIGURACIÓN
+   PANEL DE SHOPSHOP · CONFIGURACIÓN
    Este archivo es público: NUNCA pongas aquí la clave real.
    La clave real vive solo en el Apps Script (propiedad ADMIN_PIN).
    ============================================================ */

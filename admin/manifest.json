@@ -1,7 +1,7 @@
 {
-  "name": "Destellos Shop · Panel",
-  "short_name": "Destellos",
-  "description": "Administra el catálogo de Destellos Shop desde el teléfono.",
+  "name": "ShopShop · Panel",
+  "short_name": "ShopShop",
+  "description": "Administra el catálogo de ShopShop desde el teléfono.",
   "start_url": "./",
   "scope": "./",
   "id": "./?panel-destellos",

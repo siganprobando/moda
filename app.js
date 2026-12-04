@@ -6,9 +6,9 @@
   const ROPA = ["XS", "S", "M", "L", "XL"];
   const p = (n, cat, nombre, precio, promo, tallas, foto, desc) => ({ id: I(n), categoria_id: C(cat), nombre, descripcion: desc || "", precio: promo || precio, antes: promo ? precio : undefined, promo: !!promo, tallas: tallas.map(t => ({ t, stock: 1 })), fotos: ["img/" + foto + ".webp"], nuevo: true, activo: true, orden: n, creado: "2026-11-25T12:00:00.000Z" });
   window.APP = {
-    id: "destellos-catalogo", prefix: "dst", bucket: "dst-imagenes", titulo: "Destellos Shop", icono: "✨", ownerRpc: "dst_reclamar", seedVersion: 2,
+    id: "destellos-catalogo", prefix: "dst", bucket: "dst-imagenes", titulo: "ShopShop", icono: "✨", ownerRpc: "dst_reclamar", seedVersion: 2,
     seed: {
-      cat_ajustes: [{ id: 1, datos: { nombre: "Destellos Shop", lema: "Envíos a toda Venezuela · Escríbenos por WhatsApp", subtitulo: "Catálogo de ropa", insignia: "Prendas disponibles", whatsapp: "584247419637", moneda: "$", banner: "img/portada.webp", logo: "img/logo.png", envios: "🚚 Envíos a toda Venezuela · Pago móvil o Zelle" } }],
+      cat_ajustes: [{ id: 1, datos: { nombre: "ShopShop", lema: "Envíos a toda Venezuela · Escríbenos por WhatsApp", subtitulo: "Catálogo de ropa", insignia: "Prendas disponibles", whatsapp: "584221494236", moneda: "$", banner: "img/portada.webp", logo: "", envios: "🚚 Envíos a toda Venezuela · Pago móvil o Zelle" } }],
       cat_tallas: [{ id: T(1), nombre: "Ropa", tallas: ROPA, orden: 1 }],
       cat_categorias: [
         { id: C(1), nombre: "Bodys", tallas_id: T(1), orden: 1 }, { id: C(2), nombre: "Blusas", tallas_id: T(1), orden: 2 }, { id: C(3), nombre: "Pantalones", tallas_id: T(1), orden: 3 }, { id: C(4), nombre: "Conjuntos", tallas_id: T(1), orden: 4 }, { id: C(5), nombre: "Temporada", tallas_id: T(1), orden: 5 }],

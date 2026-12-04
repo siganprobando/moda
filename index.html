@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Destellos Shop · Catálogo de ropa</title>
+<title>ShopShop · Catálogo de ropa</title>
 <meta name="description" content="Catálogo de ropa con filtros por categoría y talla. Envíos a toda Venezuela.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0d0f12">
@@ -279,6 +279,7 @@ body{background:radial-gradient(120% 40% at 50% 0%,var(--glow),transparent 60%),
   try { db = await N.listo(); }
   catch(e) { if (e.code === "NO_CONFIG") return N.pantallaSinConexion("#"); throw e; }
 
+  let RV = null;
   async function cargar(){
     const [a, t, c, p] = await Promise.all([
       db.select("cat_ajustes", { eq: { id: 1 } }),
@@ -317,6 +318,12 @@ body{background:radial-gradient(120% 40% at 50% 0%,var(--glow),transparent 60%),
         const pp = num(r[12]), d = fecha(r[13], false), h = fecha(r[14], true);
         if (pp > 0 && pp < p.precio && (!d || ahora >= d) && (!h || ahora <= h)) { p.antes = p.precio; p.precio = pp; p.promo = true; }
         return p; });
+        const RVC = (new URLSearchParams(location.search).get("t") || "").trim().toLowerCase();
+        if (RVC) { const rv = (await gv("Revendedoras").catch(() => [])).find(r => String(r[0] || "").trim().toLowerCase() === RVC && si(r[4]));
+          if (rv) { const g = Math.max(0, num(rv[3])); RV = { cod: RVC, nombre: String(rv[1] || "").trim() || "Mi tienda", g };
+            S.nombre = RV.nombre; S.logo = foto(rv[2]) || ""; S.lema = String(rv[5] || "").trim() || S.lema; S.subtitulo = "Catálogo de ropa";
+            products.forEach(p => { p.precio = Math.round((p.precio + g) * 100) / 100; if (p.promo) p.antes = Math.round((p.antes + g) * 100) / 100; });
+            document.title = RV.nombre + " · Catálogo de ropa"; } }
       } if (products.some(p => p.promo) && !CATS.some(c => c.id === "promo")) { CATS = [{ id: "promo", nombre: "🔥 Promo", tallas_id: "t", orden: -1 }].concat(CATS); }
         if (!CATS.some(c => c.id === st.cat)) st.cat = CATS.length ? CATS[0].id : "todo";
   }
@@ -424,8 +431,8 @@ body{background:radial-gradient(120% 40% at 50% 0%,var(--glow),transparent 60%),
   }
   $("#cN").addEventListener("input", sheet);
   const close = () => { $("#ov").classList.remove("show"); $("#sheet").classList.remove("show"); $("#cart").classList.remove("show"); };
-  let cart = []; try { cart = JSON.parse(localStorage.getItem("cat_carrito") || "[]"); } catch(e) {}
-  const cSave = () => { localStorage.setItem("cat_carrito", JSON.stringify(cart)); const n = cart.reduce((a, x) => a + x.cant, 0); $("#cartN").textContent = n; $("#cartFab").classList.toggle("on", n > 0); };
+  let cart = []; try { cart = JSON.parse(localStorage.getItem("cat_carrito" + (RV ? "_" + RV.cod : "")) || "[]"); } catch(e) {}
+  const cSave = () => { localStorage.setItem("cat_carrito" + (RV ? "_" + RV.cod : ""), JSON.stringify(cart)); const n = cart.reduce((a, x) => a + x.cant, 0); $("#cartN").textContent = n; $("#cartFab").classList.toggle("on", n > 0); };
   const cTotal = () => cart.reduce((a, x) => a + x.precio * x.cant, 0);
   function cRender(){
     $("#cList").innerHTML = cart.length ? cart.map((x, i) => `<div class="ci"><img src="${x.foto ? esc(N.img(x.foto)) : ""}" alt=""><div class="t"><b>${esc(x.nombre)}</b><small>Talla ${esc(x.talla)} · ${money(x.precio)} c/u</small></div><div class="q"><button data-i="${i}" data-d="-1">−</button><b>${x.cant}</b><button data-i="${i}" data-d="1">+</button></div></div>`).join("") : `<p class="cempty">Tu carrito está vacío 🛍️</p>`;
@@ -455,7 +462,7 @@ body{background:radial-gradient(120% 40% at 50% 0%,var(--glow),transparent 60%),
     localStorage.setItem("cat_cliente", JSON.stringify({ n: cli, d: dir })); const cod = N.codigo("C");
     let msg = `🛍️ *Pedido ${cod} · ${S.nombre || ""}*\n\n`;
     cart.forEach((x, i) => { msg += `${i + 1}. *${x.nombre}*\n   Talla ${x.talla} · ${x.cant} x ${money(x.precio)}${x.antes ? " (PROMO)" : ""} = ${money(x.precio * x.cant)}\n`; });
-    msg += `\n💰 *Total: ${money(cTotal())}*${RATE ? ` (Bs ${bsv(cTotal())})` : ""}\n👤 ${cli}${dir ? "\n📍 Envío: " + dir : ""}${GEO ? "\n🗺️ Ubicación: https://www.google.com/maps?q=" + GEO : ""}\n\n¿Está disponible? Quiero coordinar el pago y el envío 🚚\n\n_Enviado desde el catálogo en línea_`;
+    msg += `\n💰 *Total: ${money(cTotal())}*${RATE ? ` (Bs ${bsv(cTotal())})` : ""}\n👤 ${cli}${dir ? "\n📍 Envío: " + dir : ""}${GEO ? "\n🗺️ Ubicación: https://www.google.com/maps?q=" + GEO : ""}\n\n¿Está disponible? Quiero coordinar el pago y el envío 🚚\n\n${RV ? `🏷️ Tienda: ${RV.nombre} (cód. ${RV.cod})\n` : ""}_Enviado desde el catálogo en línea_`;
     if (N.waNum(S.whatsapp)) window.open(`https://wa.me/${N.waNum(S.whatsapp)}?text=${encodeURIComponent(msg)}`, "_blank");
     try { if (!(window.APP_CONFIG || {}).sheetId) await db.insert("cat_pedidos", { id: N.uid(), codigo: cod, cliente: cli, telefono: tel, items: cart.map(x => ({ id: x.id, nombre: x.nombre, precio: x.precio, talla: x.talla, cant: x.cant })), total: cTotal(), estado: "nuevo" }); } catch(e) {}
     N.toast("✓ Pedido " + cod + " enviado"); cart = []; cSave(); setTimeout(close, 1200); };
@@ -488,7 +495,7 @@ body{background:radial-gradient(120% 40% at 50% 0%,var(--glow),transparent 60%),
     localStorage.setItem("cat_cliente", JSON.stringify({ n: cli, t: tel }));
     let msg = `🛍️ *Pedido ${cod} · ${S.nombre || ""}*\n\n`;
     msg += `👗 Producto: *${p.nombre}*\n📏 Talla: *${st.psize}*\n🔢 Cantidad: ${st.qty}\n💲 Precio: ${money(p.precio)} c/u${p.promo ? ` (PROMO, antes ${money(p.antes)})` : ""}\n\n`;
-    msg += `💰 *Total: ${money(p.precio * st.qty)}*${RATE ? ` (Bs ${bsv(p.precio * st.qty)})` : ""}\n👤 ${cli}${tel ? " · " + tel : ""}\n\n¿Está disponible? Quiero coordinar el pago y el envío 🚚\n\n_Enviado desde el catálogo en línea_`;
+    msg += `💰 *Total: ${money(p.precio * st.qty)}*${RATE ? ` (Bs ${bsv(p.precio * st.qty)})` : ""}\n👤 ${cli}${tel ? " · " + tel : ""}\n\n¿Está disponible? Quiero coordinar el pago y el envío 🚚\n\n${RV ? `🏷️ Tienda: ${RV.nombre} (cód. ${RV.cod})\n` : ""}_Enviado desde el catálogo en línea_`;
     if (N.waNum(S.whatsapp)) window.open(`https://wa.me/${N.waNum(S.whatsapp)}?text=${encodeURIComponent(msg)}`, "_blank");
     const b = $("#order"); b.disabled = true;
     try {
@@ -508,8 +515,5 @@ body{background:radial-gradient(120% 40% at 50% 0%,var(--glow),transparent 60%),
 </script>
 
 <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
-<!-- PAUSA: servicio pausado (2026-11-30). Para reactivar, borrar este bloque. -->
-<div id="pausa-servicio" style="position:fixed;inset:0;z-index:2147483647;background:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:system-ui,sans-serif;color:#222"><div><div style="font-size:40px">⏸️</div><h2 style="margin:12px 0 8px">Servicio pausado</h2><p style="margin:0;color:#666">Este catálogo no está disponible por ahora.</p></div></div>
-<script>document.documentElement.style.overflow="hidden";</script>
 </body>
 </html>
